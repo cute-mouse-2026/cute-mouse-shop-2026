@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFF5F5">
+<title>Zhizhi Games - 3 in 1</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #FFF5F5; text-align: center; padding: 16px 12px 30px; color: #333; }
+.wrap { max-width: 420px; margin: 0 auto; }
+h1 { font-size: 28px; } h1 span { color: #E91E63; }
+.subtitle { color: #888; font-size: 13px; margin: 4px 0 8px; }
+.lang-switch { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
+.lang-switch button { padding: 6px 16px; border-radius: 20px; border: 2px solid #eee; background: #fff; font-weight: 800; font-size: 12px; color: #888; }
+.lang-switch button.active { background: #333; color: #fff; border-color: #333; }
+.card { background: #fff; border-radius: 18px; padding: 10px; margin: 10px 0; box-shadow: 0 4px 16px rgba(0,0,0,0.08); display: flex; gap: 10px; align-items: center; cursor: pointer; text-align: left; overflow: hidden; }
+.card:active { transform: scale(0.98); }
+.preview { width: 96px; height: 96px; min-width: 96px; border-radius: 10px; overflow: hidden; border: 2px solid #333; background: #fff; }
+.mini-board { display: grid; grid-template-columns: repeat(4,1fr); width: 100%; height: 100%; }
+.mini-cell { border: 0.5px solid #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; line-height: 1; overflow: hidden; }
+.mini-cell small { font-size: 5px; margin-top: 1px; font-weight: 700; white-space: nowrap; }
+.mini-cell:nth-child(2), .mini-cell:nth-child(6), .mini-cell:nth-child(10), .mini-cell:nth-child(14) { border-right: 1.5px solid #333; }
+.mini-cell:nth-child(n+5):nth-child(-n+8) { border-bottom: 1.5px solid #333; }
+.mini-cell.fixed { background: #FFE4E4; }
+.mini-plane { width: 100%; height: 100%; background: linear-gradient(#0A0A2A,#1A1A5A); position: relative; overflow: hidden; }
+.mini-plane .star { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; }
+.mini-plane .enemy { position: absolute; width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 13px solid #FF4444; }
+.mini-plane .enemy-boss { position: absolute; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 15px solid #AA00FF; }
+.mini-plane .bullet { position: absolute; width: 4px; height: 4px; background: #FFD700; border-radius: 50%; }
+.mini-plane .myplane { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-bottom: 20px solid #FFD700; }
+.mini-plane .myplane:after { content: ""; position: absolute; left: -12px; top: 12px; width: 24px; height: 5px; background: #FF8C00; border-radius: 4px; }
+.card-text { flex: 1; min-width: 0; }
+.card-text h3 { font-size: 16px; line-height: 1.3; }
+.card-text p { font-size: 11px; color: #888; margin: 4px 0 8px; line-height: 1.5; word-break: break-all; }
+.card-text .go { display: inline-block; background: #333; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: 800; font-size: 12px; }
+.card-text .badge { display: inline-block; background: #FFE4E4; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 800; margin-bottom: 4px; }
+.views-bar { background: #FFF0F0; border-radius: 12px; padding: 8px; font-size: 13px; font-weight: 700; margin: 10px 0; }
+.live-dot { display: inline-block; width: 8px; height: 8px; background: #E74C3C; border-radius: 50%; margin-right: 4px; animation: blink 1.2s infinite; }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+.backBtn { padding: 9px 16px; border-radius: 20px; border: 1px solid #333; background: #fff; font-weight: 800; margin: 6px 0; }
+.gameBox { background: #fff; border-radius: 20px; padding: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+.gameBox.dark { background: #0A0A2A; color: #fff; }
+.stats { display: flex; justify-content: center; gap: 6px; margin: 10px 0; flex-wrap: wrap; }
+.stat { background: #FFF0F0; padding: 7px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.stat.danger { background: #FF4444 !important; color: #fff !important; animation: blink 0.8s infinite; }
+.dark .stat { background: #1E1E4A; color: #fff; }
+.timebar { height: 12px; background: #eee; border-radius: 20px; overflow: hidden; margin: 6px 0; }
+#timeBarFill { height: 100%; background: linear-gradient(90deg,#4CAF50,#FFD700,#FF4444); transition: width 1s linear; }
+#board { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 340px; margin: 10px auto; background: #fff; border: 3px solid #333; border-radius: 8px; overflow: hidden; }
+.cell { aspect-ratio: 1; border: 1px solid #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: #fff; }
+.cell:nth-child(2), .cell:nth-child(6), .cell:nth-child(10), .cell:nth-child(14) { border-right: 3px solid #333; }
+.cell:nth-child(n+5):nth-child(-n+8) { border-bottom: 3px solid #333; }
+.cell.fixed { background: #FFE4E4; } .cell.selected { background: #FFE08A !important; }
+.cell .num { font-size: 26px; font-weight: 800; } .cell .icon { font-size: 30px; line-height: 1; } .cell .label { font-size: 9px; font-weight: 700; margin-top: 2px; }
+.c1 { color: #E74C3C; } .c2 { color: #B7950B; } .c3 { color: #E67E22; } .c4 { color: #8E44AD; }
+button { padding: 9px 14px; border-radius: 20px; border: 1px solid #333; background: #FFD6D6; font-weight: 700; cursor: pointer; font-size: 13px; }
+button:active { transform: scale(0.96); }
+button:disabled { background: #ddd !important; color: #999 !important; border-color: #ccc !important; opacity: 0.6; }
+#nums { display: flex; justify-content: center; gap: 8px; margin: 10px 0; }
+#nums button { width: 68px; height: 64px; background: #fff; border-radius: 14px; border: 2px solid #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+#nums button .n { font-size: 20px; font-weight: 800; } #nums button .ic { font-size: 26px; line-height: 1; } #nums button .l { font-size: 8px; font-weight: 700; margin-top: 2px; }
+#msg { background: #FFF8E1; border-radius: 12px; padding: 10px; font-size: 14px; margin-top: 8px; font-weight: 700; }
+.progress { background: #222; border-radius: 20px; height: 16px; overflow: hidden; position: relative; margin: 8px 0; }
+#progressBar { height: 100%; width: 0%; background: linear-gradient(90deg,#FFD700,#FF6B00); transition: width 0.3s; }
+#progressTxt { position: absolute; left: 0; right: 0; top: 0; font-size: 11px; line-height: 16px; font-weight: 800; color: #fff; }
+#gameWrap { position: relative; max-width: 390px; height: 500px; margin: 8px auto; background: linear-gradient(#0A0A2A,#1A1A5A); border: 3px solid #FFD700; border-radius: 16px; overflow: hidden; }
+canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+#overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.7); padding: 20px; z-index: 5; }
+#overlay h2 { font-size: 28px; margin-bottom: 8px; color: #FFD700; } #overlay p { font-size: 13px; color: #DDD; line-height: 1.7; margin-bottom: 12px; }
+.bigBtn { padding: 13px 26px; border-radius: 30px; border: none; background: #FFD700; color: #000; font-weight: 900; font-size: 17px; }
+#levelPopup { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(0,0,0,0.88); display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 99; }
+#levelPopup h2 { font-size: 64px; color: #FFD700; text-shadow: 0 0 30px #FFD700; }
+#levelPopup p { font-size: 18px; color: #fff; margin-top: 12px; font-weight: 800; }
+#deadPopup { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(120,0,0,0.92); display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 100; }
+#deadPopup h2 { font-size: 64px; color: #fff; }
+#deadPopup p { font-size: 18px; color: #fff; margin-top: 12px; font-weight: 800; }
+.footer { margin-top: 12px; font-size: 11px; color: #aaa; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div id="home">
+<h1>Zhizhi <span>Games</span></h1>
+<p class="subtitle" id="homeSub">3 Games in 1 - Free for Kids</p>
+<div class="lang-switch">
+<button id="btnZh" class="active" onclick="setLang('zh')">ZH</button>
+<button id="btnEn" onclick="setLang('en')">English</button>
+</div>
+<div class="views-bar"><span><span class="live-dot"></span><span id="live">18</span> <span id="playingTxt">people playing now</span></span> | <span id="viewsTxt">Views:</span> <span id="views">1,234</span></div>
+<div class="card" onclick="openGame('number')">
+<div class="preview"><div class="mini-board">
+<div class="mini-cell fixed" style="color:#E74C3C">1<small>APPLE</small></div><div class="mini-cell" style="color:#B7950B">2<small>BANANA</small></div><div class="mini-cell" style="color:#E67E22">3<small>ORANGE</small></div><div class="mini-cell fixed" style="color:#8E44AD">4<small>GRAPE</small></div>
+<div class="mini-cell" style="color:#E67E22">3<small>ORANGE</small></div><div class="mini-cell fixed" style="color:#8E44AD">4<small>GRAPE</small></div><div class="mini-cell" style="color:#E74C3C">1<small>APPLE</small></div><div class="mini-cell" style="color:#B7950B">2<small>BANANA</small></div>
+<div class="mini-cell" style="color:#B7950B">2<small>BANANA</small></div><div class="mini-cell" style="color:#E74C3C">1<small>APPLE</small></div><div class="mini-cell fixed" style="color:#8E44AD">4<small>GRAPE</small></div><div class="mini-cell" style="color:#E67E22">3<small>ORANGE</small></div>
+<div class="mini-cell fixed" style="color:#8E44AD">4<small>GRAPE</small></div><div class="mini-cell" style="color:#E67E22">3<small>ORANGE</small></div><div class="mini-cell" style="color:#B7950B">2<small>BANANA</small></div><div class="mini-cell" style="color:#E74C3C">1<small>APPLE</small></div>
+</div></div>
+<div class="card-text"><span class="badge">1</span><h3 id="c1Title">Number Sudoku</h3><p id="c1Desc">Each level change 1 number only!</p><span class="go" id="c1Go">PLAY</span></div>
+</div>
+<div class="card" onclick="openGame('fruit')">
+<div class="preview"><div class="mini-board">
+<div class="mini-cell fixed"><span style="font-size:14px">&#127822;</span><small style="color:#E74C3C">APPLE</small></div><div class="mini-cell"><span style="font-size:14px">&#127820;</span><small style="color:#B7950B">BANANA</small></div><div class="mini-cell"><span style="font-size:14px">&#127821;</span><small style="color:#E67E22">ORANGE</small></div><div class="mini-cell fixed"><span style="font-size:14px">&#127815;</span><small style="color:#8E44AD">GRAPE</small></div>
+<div class="mini-cell"><span style="font-size:14px">&#127821;</span><small style="color:#E67E22">ORANGE</small></div><div class="mini-cell fixed"><span style="font-size:14px">&#127815;</span><small style="color:#8E44AD">GRAPE</small></div><div class="mini-cell"><span style="font-size:14px">&#127822;</span><small style="color:#E74C3C">APPLE</small></div><div class="mini-cell"><span style="font-size:14px">&#127820;</span><small style="color:#B7950B">BANANA</small></div>
+<div class="mini-cell"><span style="font-size:14px">&#127820;</span><small style="color:#B7950B">BANANA</small></div><div class="mini-cell"><span style="font-size:14px">&#127822;</span><small style="color:#E74C3C">APPLE</small></div><div class="mini-cell fixed"><span style="font-size:14px">&#127815;</span><small style="color:#8E44AD">GRAPE</small></div><div class="mini-cell"><span style="font-size:14px">&#127821;</span><small style="color:#E67E22">ORANGE</small></div>
+<div class="mini-cell fixed"><span style="font-size:14px">&#127815;</span><small style="color:#8E44AD">GRAPE</small></div><div class="mini-cell"><span style="font-size:14px">&#127821;</span><small style="color:#E67E22">ORANGE</small></div><div class="mini-cell"><span style="font-size:14px">&#127820;</span><small style="color:#B7950B">BANANA</small></div><div class="mini-cell fixed"><span style="font-size:14px">&#127822;</span><small style="color:#E74C3C">APPLE</small></div>
+</div></div>
+<div class="card-text"><span class="badge" style="background:#FFF0D0">2</span><h3 id="c2Title">Fruit Sudoku</h3><p id="c2Desc">Each level change 1 fruit only!</p><span class="go" id="c2Go">PLAY</span></div>
+</div>
+<div class="card" onclick="openGame('plane')">
+<div class="preview"><div class="mini-plane">
+<span class="star" style="left:10px;top:10px"></span><span class="star" style="left:40px;top:20px"></span><span class="star" style="left:65px;top:8px"></span><span class="star" style="left:82px;top:28px"></span>
+<span class="enemy" style="left:12px;top:5px"></span><span class="enemy-boss" style="right:10px;top:4px"></span>
+<span class="bullet" style="left:48%;top:48px"></span><span class="bullet" style="left:53%;top:36px"></span>
+<span class="myplane"></span>
+</div></div>
+<div class="card-text"><span class="badge" style="background:#0A0A2A;color:#FFD700">3</span><h3 id="c3Title">Plane Shooter</h3><p id="c3Desc">Single shot! 20 kills = Eat star for Double!</p><span class="go" id="c3Go">PLAY</span></div>
+</div>
+<div class="footer" id="footerTxt">Made with love by Zhizhi</div>
+</div>
+<div id="sudokuPage" style="display:none">
+<button class="backBtn" id="back1" onclick="goHome()">Back to Home</button>
+<div class="gameBox">
+<h2 id="sudokuTitle">Number Sudoku</h2>
+<p class="subtitle" id="sudokuSub">Number Sudoku</p>
+<div class="stats">
+<div class="stat"><span id="levelTxt">Level:</span> <span id="sLevel">1</span></div>
+<div class="stat" id="timeStat"><span id="timeTxt">Time left:</span> <span id="time">02:30</span></div>
+<div class="stat"><span id="deadTxt">Dead:</span> <span id="dead">0</span>/3</div>
+<div class="stat"><span id="scoreTxt">Score:</span> <span id="score">0</span></div>
+</div>
+<div class="timebar"><div id="timeBarFill" style="width:100%"></div></div>
+<div id="board"></div>
+<div style="display:flex;justify-content:center;gap:8px"><button id="eraseBtn" onclick="erase()">Erase (1)</button><button id="hintBtn" onclick="hint()">Hint (1)</button><button id="newBtn" onclick="newGame()">New Game</button></div>
+<p style="font-size:12px;color:#888;margin-top:6px" id="tapTxt">Tap a cell, then tap below:</p>
+<div id="nums"></div>
+<div id="msg"><b>Zhizhi says:</b> Good luck!</div>
+</div>
+</div>
+<div id="planePage" style="display:none">
+<button class="backBtn" id="back2" onclick="goHome()">Back to Home</button>
+<div class="gameBox dark">
+<h2 id="planeTitle" style="color:#FFD700">Plane Shooter</h2>
+<div class="stats">
+<div class="stat"><span id="pScoreTxt">Score:</span> <span id="pscore">0</span></div>
+<div class="stat"><span id="pLevelTxt">Level:</span> <span id="plevel">1</span></div>
+<div class="stat"><span id="pKillTxt">Kills:</span> <span id="pkills">0</span>/50</div>
+<div class="stat"><span id="pDeadTxt">Dead:</span> <span id="pdead">0</span>/3</div>
+<div class="stat"><span id="bulletTxt">Single</span></div>
+</div>
+<div class="progress"><div id="progressBar"></div><div id="progressTxt">0 / 50</div></div>
+<div id="gameWrap"><canvas id="cv" width="390" height="500"></canvas><div id="overlay"><h2 id="ovTitle">Zhizhi Plane</h2><p id="ovDesc">Drag to move.<br>Single shot!</p><button class="bigBtn" id="startBtn" onclick="startGame()">START</button></div></div>
+<div style="display:flex;justify-content:center;gap:8px;margin-top:8px"><button id="pauseBtn" onclick="togglePause()" style="background:#333;color:#fff;border-color:#666">Pause</button><button id="restartBtn" onclick="startGame()" style="background:#333;color:#fff;border-color:#666">Restart</button></div>
+</div>
+</div>
+</div>
+<div id="levelPopup"><h2 id="levelPopupTitle">LEVEL 2</h2><p id="levelPopupSub">Ready?</p></div>
+<div id="deadPopup"><h2 id="deadPopupTitle">DEAD!</h2><p id="deadPopupSub">Try again!</p></div>
+<script>
+let lang='zh';
+let eraseLeft=1, hintLeft=1;
+let deadCount=0, pDeadCount=0;
+let isBusy=false;
+let levelTimer=null, deadTimer=null;
+function clearAllPopups(){
+  isBusy=false;
+  clearInterval(levelTimer); clearTimeout(deadTimer);
+  levelTimer=null; deadTimer=null;
+  document.getElementById('levelPopup').style.display='none';
+  document.getElementById('deadPopup').style.display='none';
+}
+function resetAllGames(){
+  clearAllPopups();
+  clearInterval(timer);
+  sLevel=1; deadCount=0; score=0; eraseLeft=1; hintLeft=1; selected=null;
+  document.getElementById('sLevel').innerText='1'; document.getElementById('dead').innerText='0'; document.getElementById('score').innerText='0';
+  document.getElementById('time').innerText='02:30'; document.getElementById('timeBarFill').style.width='100%';
+  updateHelpButtons();
+  resetPlaneToMenu();
+}
+function resetPlaneToMenu(){
+  pPlaying=false; pPaused=false;
+  pscore=0; pkills=0; plevel=1; pDeadCount=0; killsInLevel=0; doubleBullets=false; powerup=null; powerSpawned=false;
+  bullets=[]; enemies=[]; eBullets=[]; particles=[]; player={x:195,y:420};
+  document.getElementById('pscore').innerText='0'; document.getElementById('plevel').innerText='1'; document.getElementById('pkills').innerText='0'; document.getElementById('pdead').innerText='0';
+  document.getElementById('progressBar').style.width='0%'; document.getElementById('progressTxt').innerText='0 / 50';
+  document.getElementById('pauseBtn').innerText=T[lang].pause;
+  updateBulletLabel();
+  document.getElementById('ovTitle').innerText=T[lang].pTitle; document.getElementById('ovDesc').innerHTML=T[lang].pDesc; document.getElementById('startBtn').innerText=T[lang].start;
+  document.getElementById('overlay').style.display='flex';
+}
+let fruitPool=[
+{icon:'&#127822;',en:'APPLE',zh:'\u860b\u679c'},
+{icon:'&#127820;',en:'BANANA',zh:'\u9999\u8549'},
+{icon:'&#127821;',en:'ORANGE',zh:'\u6a59'},
+{icon:'&#127815;',en:'GRAPE',zh:'\u63d0\u5b50'},
+{icon:'&#127827;',en:'STRAWBERRY',zh:'\u58eb\u591a\u556e\u8393'},
+{icon:'&#127817;',en:'WATERMELON',zh:'\u897f\u74dc'},
+{icon:'&#127819;',en:'PEACH',zh:'\u6843'},
+{icon:'&#127819;',en:'LEMON',zh:'\u6ab8\u6aac'},
+{icon:'&#129373;',en:'KIWI',zh:'\u5947\u7570\u679c'},
+{icon:'&#129375;',en:'MANGO',zh:'\u8292\u679c'},
+{icon:'&#127826;',en:'CHERRY',zh:'\u8eca\u5398\u5b50'},
+{icon:'&#129405;',en:'BLUEBERRY',zh:'\u85cd\u8393'}
+];
+function getFruitSet(){
+  let set=[fruitPool[0],fruitPool[1],fruitPool[2],fruitPool[3]];
+  for(let k=1;k<sLevel;k++){ let pos=(k-1)%4; let newIdx=3+k; if(newIdx<fruitPool.length) set[pos]=fruitPool[newIdx]; }
+  return set;
+}
+function getFruitIcon(v){ return getFruitSet()[v-1].icon; }
+function getFruitName(v){ let f=getFruitSet()[v-1]; return lang==='zh'?f.zh:f.en; }
+function getNumSet(){ let set=[1,2,3,4]; for(let k=1;k<sLevel;k++){ let pos=(k-1)%4; set[pos]=4+k; } return set; }
+function getNumDisplay(v){ return getNumSet()[v-1]; }
+function getName(v){ if(sudokuMode==='fruit') return getFruitName(v); return String(getNumDisplay(v)); }
+function timeForLevel(l){ return Math.max(15, 150 - (l-1)*5); }
+let planeBgs=[
+{c1:'#0A0A2A',c2:'#1A1A5A'},
+{c1:'#2A0A4A',c2:'#FF6B00'},
+{c1:'#2A0A4A',c2:'#FF6B00'},
+{c1:'#2A0A4A',c2:'#FF6B00'},
+{c1:'#002A1A',c2:'#00AA88'},
+{c1:'#002A1A',c2:'#00AA88'},
+{c1:'#1A0033',c2:'#AA00FF'}
+];
+function getPlaneBg(){ return planeBgs[Math.min(plevel-1,planeBgs.length-1)]; }
+function getEnemySpeedBase(){ if(plevel<=2) return 1.5; if(plevel===3) return 1.8; return 1.8; }
+function getBulletSpeed(){ if(plevel<=3) return 10; return 12; }
+function showLevelPopup(nextLevel, cb){
+  if(isBusy) return;
+  isBusy=true;
+  let pop=document.getElementById('levelPopup');
+  let title=document.getElementById('levelPopupTitle');
+  let sub=document.getElementById('levelPopupSub');
+  if(lang==='zh'){ title.innerText='\u7b2c '+nextLevel+' \u95dc'; sub.innerText='\u6e96\u5099\u597d\u672a\uff1f 3 \u79d2\u5f8c\u958b\u59cb\uff01'; }
+  else { title.innerText='LEVEL '+nextLevel; sub.innerText='Ready? Start in 3 seconds!'; }
+  pop.style.display='flex';
+  let count=3;
+  clearInterval(levelTimer);
+  levelTimer=setInterval(()=>{
+    count--;
+    if(lang==='zh') sub.innerText='\u6e96\u5099\u597d\u672a\uff1f '+count+' \u79d2\u5f8c\u958b\u59cb\uff01';
+    else sub.innerText='Ready? Start in '+count+' seconds!';
+    if(count<=0){ clearInterval(levelTimer); levelTimer=null; pop.style.display='none'; isBusy=false; if(cb) cb(); }
+  },1000);
+}
+function showDeadPopup(isBackTo1, retryLevel, cb){
+  if(isBusy) return;
+  isBusy=true;
+  let pop=document.getElementById('deadPopup');
+  let title=document.getElementById('deadPopupTitle');
+  let sub=document.getElementById('deadPopupSub');
+  if(lang==='zh'){ title.innerText='\u6b7b\u4e86\uff01'; if(isBackTo1) sub.innerText='\u6b7b\u4e86 3 \u6b21\uff01\u8fd4\u56de\u7b2c 1 \u95dc\uff01'; else sub.innerText='\u8fd4\u56de\u7b2c '+retryLevel+' \u95dc\u518d\u8a66\uff01'; }
+  else { title.innerText='DEAD!'; if(isBackTo1) sub.innerText='Dead 3 times! Back to LEVEL 1!'; else sub.innerText='Back to LEVEL '+retryLevel+'! Try again!'; }
+  pop.style.display='flex';
+  clearTimeout(deadTimer);
+  deadTimer=setTimeout(()=>{ pop.style.display='none'; isBusy=false; if(cb) cb(); },1500);
+}
+function sudokuNextLevel(){
+  let next=sLevel+1;
+  sLevel=next;
+  showLevelPopup(next, ()=>{ newGame(false); });
+}
+function sudokuDie(){
+  if(isBusy) return;
+  clearInterval(timer);
+  deadCount++;
+  document.getElementById('dead').innerText=deadCount;
+  if(deadCount>=3){
+    showDeadPopup(true, 1, ()=>{ deadCount=0; document.getElementById('dead').innerText='0'; sLevel=1; showLevelPopup(1, ()=>{ newGame(false); }); });
+  } else {
+    let retry=sLevel;
+    showDeadPopup(false, retry, ()=>{ showLevelPopup(retry, ()=>{ newGame(false); }); });
+  }
+}
+function planeDie(){
+  if(!pPlaying || isBusy) return;
+  pPlaying=false;
+  pDeadCount++;
+  document.getElementById('pdead').innerText=pDeadCount;
+  explode(player.x,player.y,'#FF0000');
+  if(pDeadCount>=3){
+    showDeadPopup(true, 1, ()=>{ pDeadCount=0; document.getElementById('pdead').innerText='0'; plevel=1; showLevelPopup(1, ()=>{ resetPlaneLevel(1); }); });
+  } else {
+    let retry=plevel;
+    showDeadPopup(false, retry, ()=>{ showLevelPopup(retry, ()=>{ resetPlaneLevel(retry); }); });
+  }
+}
+function resetPlaneLevel(lv){
+  plevel=lv; document.getElementById('plevel').innerText=lv;
+  document.getElementById('progressBar').style.width='0%'; document.getElementById('progressTxt').innerText='0 / 50'; document.getElementById('pkills').innerText='0';
+  pkills=0; killsInLevel=0; doubleBullets=false; powerup=null; powerSpawned=false; bullets=[]; enemies=[]; eBullets=[]; particles=[]; player.x=195; player.y=420;
+  updateBulletLabel(); pPlaying=true;
+}
+function updateHelpButtons(){
+  let t=T[lang];
+  let eBtn=document.getElementById('eraseBtn');
+  let hBtn=document.getElementById('hintBtn');
+  eBtn.innerText=t.erase+' ('+eraseLeft+')';
+  hBtn.innerText=t.hint+' ('+hintLeft+')';
+  eBtn.disabled = eraseLeft<=0;
+  hBtn.disabled = hintLeft<=0;
+}
+let T={
+en:{homeSub:'3 Games in 1 - Free for Kids',playing:'people playing now',views:'Views:',c1T:'Number Sudoku',c1D:'Each level change 1 number only! Slow and easy.',c2T:'Fruit Sudoku',c2D:'Each level change 1 fruit only! Slow and easy.',c3T:'Plane Shooter',c3D:'Single shot! 20 kills = Eat star for Double! Level 1 no double.',go:'PLAY',footer:'Made with love by Zhizhi',back:'Back to Home',sudokuT:'Number Sudoku',sudokuF:'Fruit Sudoku',level:'Level:',time:'Time left:',dead:'Dead:',score:'Score:',erase:'Erase',hint:'Hint',newGame:'New Game',tap:'Tap a cell, then tap below:',hello:'Zhizhi says:',goodluck:' Good luck! Finish before time runs out!',tapFirst:' Tap a cell first!',correct:'Correct! You got a ',happy:'! Zhizhi is so happy!',oops:'Oops! Wrong! You die! ',here:'',hintTxt:'Hint: Zhizhi helped you! It is a ',win:'YOU WIN!',newTxt:' New game! Good luck!',alertErr:'Oops! 3 errors. Try again!',timeUp:'Time is up! Try again!',noErase:'No Erase left! Only 1 per level!',noHint:'No Hint left! Only 1 per level!',planeT:'Plane Shooter',pScore:'Score:',pLevel:'Level:',pKill:'Kills:',pDead:'Dead:',pTitle:'Zhizhi Plane',pDesc:'Drag to move.<br>Single shot!<br>Level 1: No double.<br>Level 2+: 20 kills = Star drops!<br>Eat it = Double!<br>1 hit = Dead! Dead 3 times = Back to Level 1!',start:'START',pause:'Pause',resume:'Resume',restart:'Restart',gameOver:'GAME OVER!',yourScore:'Your score: ',playAgain:'PLAY AGAIN',paused:'PAUSED',single:'Single',double:'Double'},
+zh:{homeSub:'3\u5408 1 - \u514d\u8cbb\u5c0f\u670b\u53cb\u904a\u6232',playing:'\u4eba\u6b63\u5728\u73a9',views:'\u89c0\u770b:',c1T:'\u6578\u5b57\u6578\u7368',c1D:'\u6bcf\u95dc\u53ea\u63db 1 \u500b\u6578\u5b57\uff0c\u6162\u6162\u4f86\u3002',c2T:'\u751f\u679c\u6578\u7368',c2D:'\u6bcf\u95dc\u53ea\u63db 1 \u500b\u751f\u679c\uff0c\u6162\u6162\u4f86\u3002',c3T:'\u6253\u98db\u6a5f',c3D:'\u55ae\u767c\uff0120\u64ca = \u98df\u661f\u661f\u8b8a\u96d9\u767c\uff01\u7b2c1\u95dc\u7121\u3002',go:'\u73a9',footer:'Zhizhi \u7528\u611b\u88fd\u4f5c',back:'\u8fd4\u5927\u5ef3',sudokuT:'\u6578\u5b57\u6578\u7368',sudokuF:'\u751f\u679c\u6578\u7368',level:'\u7b2c',time:'\u5269\u4f59\u6642\u9593:',dead:'\u6b7b:',score:'\u5206\u6578:',erase:'\u6e05\u9664',hint:'\u63d0\u793a',newGame:'\u65b0\u904a\u6232',tap:'\u63d2\u4e00\u500b\u683c\uff0c\u518d\u63d2\u4e0b\u9762:',hello:'\u829d\u829d\u8a71:',goodluck:' \u52a0\u6cb9\uff01\u8981\u5728\u6642\u9593\u5167\u5b8c\u6210\uff01',tapFirst:' \u5148\u63d2\u4e00\u500b\u683c\uff01',correct:'\u5571\u6652\uff01\u4f60\u5f97\u5230\u4e00\u500b',happy:'\uff01\u829d\u829d\u597d\u958b\u5fc3\uff01',oops:'\u586b\u932f\u5566\uff01\u4f60\u6b7b\u4e86\uff01',here:'',hintTxt:'\u63d0\u793a\uff1a\u829d\u829d\u5e6b\u4f60\uff01\u5462\u500b\u4fc2',win:'\u4f60\u8d0f\u5566\uff01',newTxt:' \u65b0\u904a\u6232\uff01\u52a0\u6cb9\uff01',alertErr:'\u932f\u6b3d 3 \u6b21\uff0c\u518d\u8a66\u4e0b\uff01',timeUp:'\u6642\u9593\u5230\uff01\u518d\u8a66\u4e0b\uff01',noErase:'\u6e05\u9664\u7528\u5b8c\u5566\uff01\u6bcf\u95dc\u53ea\u6709 1 \u6b21\uff01',noHint:'\u63d0\u793a\u7528\u5b8c\u5566\uff01\u6bcf\u95dc\u53ea\u6709 1 \u6b21\uff01',planeT:'\u6253\u98db\u6a5f',pScore:'\u5206\u6578:',pLevel:'\u7b2c',pKill:'\u6253\u7206:',pDead:'\u6b7b:',pTitle:'\u829d\u829d\u6253\u98db\u6a5f',pDesc:'\u624b\u6307\u62d6\u4f4f\u98db\u6a5f\u52d5<br>\u55ae\u767c\u5b50\u5f48\uff01<br>\u7b2c1\u95dc\uff1a\u7121\u96d9\u767c<br>\u7b2c2\u95dc\u8d77\uff1a20\u64ca = \u661f\u661f\u6389\u843d\uff01<br>\u98df\u5230 = \u8b8a\u96d9\u767c\uff01<br>\u4e2d 1 \u767c = \u6b7b\uff01\u6b7b 3 \u6b21 = \u8fd4\u7b2c 1 \u95dc\uff01',start:'\u958b\u59cb',pause:'\u6682\u505c',resume:'\u7e7c\u7e8c',restart:'\u518d\u73a9',gameOver:'\u904a\u6232\u7d50\u675f\uff01',yourScore:'\u4f60\u7684\u5206\u6578\uff1a',playAgain:'\u518d\u73a9\u4e00\u6b21',paused:'\u5df2\u6682\u505c',single:'\u55ae\u767c',double:'\u96d9\u767c'}
+};
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function updateBulletLabel(){ document.getElementById('bulletTxt').innerText = doubleBullets ? T[lang].double : T[lang].single; }
+function setLang(l){
+  lang=l; let t=T[lang];
+  document.getElementById('btnZh').className=l==='zh'?'active':''; document.getElementById('btnEn').className=l==='en'?'active':'';
+  document.getElementById('btnZh').innerText='\u4e2d\u6587';
+  document.getElementById('homeSub').innerText=t.homeSub; document.getElementById('playingTxt').innerText=t.playing; document.getElementById('viewsTxt').innerText=t.views;
+  document.getElementById('c1Title').innerText=t.c1T; document.getElementById('c1Desc').innerText=t.c1D; document.getElementById('c1Go').innerText=t.go;
+  document.getElementById('c2Title').innerText=t.c2T; document.getElementById('c2Desc').innerText=t.c2D; document.getElementById('c2Go').innerText=t.go;
+  document.getElementById('c3Title').innerText=t.c3T; document.getElementById('c3Desc').innerText=t.c3D; document.getElementById('c3Go').innerText=t.go;
+  document.getElementById('footerTxt').innerText=t.footer; document.getElementById('back1').innerText=t.back; document.getElementById('back2').innerText=t.back;
+  document.getElementById('sudokuTitle').innerText = sudokuMode==='fruit'?t.sudokuF:t.sudokuT;
+  document.getElementById('levelTxt').innerText=t.level; document.getElementById('timeTxt').innerText=t.time; document.getElementById('deadTxt').innerText=t.dead; document.getElementById('scoreTxt').innerText=t.score;
+  document.getElementById('eraseBtn').innerText=t.erase+' ('+eraseLeft+')'; document.getElementById('hintBtn').innerText=t.hint+' ('+hintLeft+')'; document.getElementById('newBtn').innerText=t.newGame; document.getElementById('tapTxt').innerText=t.tap;
+  document.getElementById('planeTitle').innerText=t.planeT; document.getElementById('pScoreTxt').innerText=t.pScore; document.getElementById('pLevelTxt').innerText=t.pLevel; document.getElementById('pKillTxt').innerText=t.pKill; document.getElementById('pDeadTxt').innerText=t.pDead;
+  document.getElementById('pauseBtn').innerText = pPaused ? t.resume : t.pause; document.getElementById('restartBtn').innerText=t.restart;
+  if(!pPlaying){ document.getElementById('ovTitle').innerText=t.pTitle; document.getElementById('ovDesc').innerHTML=t.pDesc; document.getElementById('startBtn').innerText=t.start; }
+  updateBulletLabel();
+  updateHelpButtons();
+  renderSudoku();
+}
+let saved=parseInt(localStorage.getItem('zhizhi_views')||'0'); if(!saved) saved=1234; saved++; localStorage.setItem('zhizhi_views',saved);
+document.getElementById('views').innerText=saved.toLocaleString();
+setInterval(()=>{ document.getElementById('live').innerText = 12+Math.floor(Math.random()*28); },5000);
+function goHome(){ resetAllGames(); document.getElementById('home').style.display='block'; document.getElementById('sudokuPage').style.display='none'; document.getElementById('planePage').style.display='none'; window.scrollTo(0,0); }
+let sudokuMode='number';
+function openGame(m){
+  clearAllPopups(); clearInterval(timer); pPlaying=false;
+  if(m==='plane'){ document.getElementById('home').style.display='none'; document.getElementById('planePage').style.display='block'; resetPlaneToMenu(); }
+  else { sudokuMode=m; sLevel=1; deadCount=0; document.getElementById('dead').innerText='0'; document.getElementById('home').style.display='none'; document.getElementById('sudokuPage').style.display='block'; document.getElementById('sudokuTitle').innerText = m==='fruit'?T[lang].sudokuF:T[lang].sudokuT; document.getElementById('sudokuSub').innerText = m==='fruit'?T[lang].c2T:T[lang].c1T; newGame(true); }
+  window.scrollTo(0,0);
+}
+let puzzles=[{p:[[1,0,0,4],[0,4,1,0],[2,0,4,0],[0,3,0,1]],s:[[1,2,3,4],[3,4,1,2],[2,1,4,3],[4,3,2,1]]},{p:[[0,3,0,0],[2,0,4,0],[0,4,0,2],[3,0,1,0]],s:[[4,3,2,1],[2,1,4,3],[1,4,3,2],[3,2,1,4]]},{p:[[2,0,0,3],[0,3,2,0],[1,0,0,4],[0,4,1,0]],s:[[2,1,4,3],[4,3,2,1],[1,2,3,4],[3,4,1,2]]}];
+let puzzle=JSON.parse(JSON.stringify(puzzles[0].p)), solution=puzzles[0].s, selected=null, errors=0, score=0, timer=null, sLevel=1, timeLeft=150, totalTime=150;
+function startTimer(){
+  clearInterval(timer); totalTime=timeForLevel(sLevel); timeLeft=totalTime;
+  document.getElementById('sLevel').innerText=sLevel;
+  document.getElementById('time').innerText=fmt(timeLeft);
+  document.getElementById('timeBarFill').style.width='100%';
+  document.getElementById('timeStat').classList.remove('danger');
+  timer=setInterval(()=>{
+    timeLeft--;
+    document.getElementById('time').innerText=fmt(Math.max(0,timeLeft));
+    document.getElementById('timeBarFill').style.width=(timeLeft/totalTime*100)+'%';
+    if(timeLeft<=10) document.getElementById('timeStat').classList.add('danger'); else document.getElementById('timeStat').classList.remove('danger');
+    if(timeLeft<=0){ clearInterval(timer); sudokuDie(); }
+  },1000);
+}
+function renderSudoku(){
+  let b=document.getElementById('board'); b.innerHTML='';
+  for(let r=0;r<4;r++) for(let c=0;c<4;c++){ let d=document.createElement('div'); d.className='cell'+(puzzle[r][c]!==0?' fixed':''); if(puzzle[r][c]){ let v=puzzle[r][c]; if(sudokuMode==='fruit'){ d.innerHTML='<div class="icon">'+getFruitIcon(v)+'</div><div class="label c'+v+'">'+getFruitName(v)+'</div>'; } else { d.innerHTML='<div class="num c'+v+'">'+getNumDisplay(v)+'</div><div class="label c'+v+'">'+getName(v)+'</div>'; } } if(selected&&selected.r===r&&selected.c===c) d.classList.add('selected'); d.onclick=()=>{ selected={r,c}; renderSudoku(); }; b.appendChild(d); }
+  let n=document.getElementById('nums'); n.innerHTML='';
+  for(let i=1;i<=4;i++){ let btn=document.createElement('button'); if(sudokuMode==='fruit'){ btn.innerHTML='<span class="ic">'+getFruitIcon(i)+'</span><span class="l c'+i+'">'+getFruitName(i)+'</span>'; } else { btn.innerHTML='<span class="n c'+i+'">'+getNumDisplay(i)+'</span><span class="l c'+i+'">'+getName(i)+'</span>'; } btn.onclick=()=>fill(i); n.appendChild(btn); }
+}
+function fill(num){
+  if(isBusy) return;
+  let t=T[lang]; if(!selected){ document.getElementById('msg').innerHTML='<b>'+t.hello+'</b>'+t.tapFirst; return; }
+  let r=selected.r,c=selected.c; if(puzzle[r][c]!==0&&solution[r][c]===puzzle[r][c]) return;
+  if(solution[r][c]===num){ puzzle[r][c]=num; score+=10; document.getElementById('score').innerText=score; document.getElementById('msg').innerHTML='<b>'+t.correct+'</b>'+getName(num)+t.happy; if(puzzle.flat().every(v=>v!==0)){ clearInterval(timer); sudokuNextLevel(); } }
+  else { document.getElementById('msg').innerHTML='<b>'+t.oops+'</b>'; sudokuDie(); return; }
+  renderSudoku();
+}
+function erase(){
+  let t=T[lang];
+  if(eraseLeft<=0){ document.getElementById('msg').innerHTML='<b>'+t.hello+'</b>'+t.noErase; return; }
+  if(!selected){ document.getElementById('msg').innerHTML='<b>'+t.hello+'</b>'+t.tapFirst; return; }
+  eraseLeft--; puzzle[selected.r][selected.c]=0; updateHelpButtons(); renderSudoku();
+}
+function hint(){
+  let t=T[lang];
+  if(hintLeft<=0){ document.getElementById('msg').innerHTML='<b>'+t.hello+'</b>'+t.noHint; return; }
+  if(!selected){ document.getElementById('msg').innerHTML='<b>'+t.hello+'</b>'+t.tapFirst; return; }
+  hintLeft--; puzzle[selected.r][selected.c]=solution[selected.r][selected.c]; document.getElementById('msg').innerHTML='<b>'+t.hintTxt+'</b>'+getName(solution[selected.r][selected.c])+'!'; updateHelpButtons(); renderSudoku(); if(puzzle.flat().every(v=>v!==0)){ clearInterval(timer); sudokuNextLevel(); }
+}
+function newGame(resetLevel){
+  if(resetLevel){ sLevel=1; deadCount=0; document.getElementById('dead').innerText='0'; }
+  eraseLeft=1; hintLeft=1;
+  let idx=Math.floor(Math.random()*puzzles.length); puzzle=JSON.parse(JSON.stringify(puzzles[idx].p)); solution=puzzles[idx].s; errors=0; selected=null; if(resetLevel) { score=0; document.getElementById('score').innerText='0'; }
+  document.getElementById('msg').innerHTML='<b>'+T[lang].hello+'</b>'+T[lang].newTxt+' ('+timeForLevel(sLevel)+'s)';
+  updateHelpButtons();
+  startTimer(); renderSudoku();
+}
+let cv=document.getElementById('cv'), ctx=cv.getContext('2d'); let W=390,H=500;
+let pPlaying=false,pPaused=false,pscore=0,plives=3,pkills=0,plevel=1;
+let player={x:195,y:420}; let bullets=[],enemies=[],eBullets=[],stars=[],clouds=[],particles=[]; let lastShot=0,lastEnemy=0,frame=0,shake=0;
+let doubleBullets=false, killsInLevel=0, powerup=null, powerSpawned=false;
+for(let i=0;i<60;i++) stars.push({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+0.5});
+for(let i=0;i<4;i++) clouds.push({x:Math.random()*W,y:Math.random()*H,s:30+Math.random()*40});
+function startGame(){ clearAllPopups(); pscore=0; pDeadCount=0; document.getElementById('pdead').innerText='0'; plives=3; pkills=0; plevel=1; killsInLevel=0; doubleBullets=false; powerup=null; powerSpawned=false; bullets=[]; enemies=[]; eBullets=[]; particles=[]; player.x=195; player.y=420; pPlaying=true; pPaused=false; document.getElementById('pscore').innerText='0'; document.getElementById('plevel').innerText='1'; document.getElementById('pkills').innerText='0'; document.getElementById('progressBar').style.width='0%'; document.getElementById('progressTxt').innerText='0 / 50'; document.getElementById('overlay').style.display='none'; document.getElementById('pauseBtn').innerText=T[lang].pause; updateBulletLabel(); }
+function togglePause(){ if(!pPlaying) return; pPaused=!pPaused; document.getElementById('pauseBtn').innerText=pPaused?T[lang].resume:T[lang].pause; if(pPaused){ document.getElementById('ovTitle').innerText=T[lang].paused; document.getElementById('ovDesc').innerHTML=T[lang].yourScore+pscore; document.getElementById('startBtn').innerText=T[lang].resume; document.getElementById('overlay').style.display='flex'; } else document.getElementById('overlay').style.display='none'; }
+function pGameOver(){ pPlaying=false; document.getElementById('ovTitle').innerText=T[lang].gameOver; document.getElementById('ovDesc').innerHTML=T[lang].yourScore+pscore+'<br>Level: '+plevel+' | Kills: '+pkills; document.getElementById('startBtn').innerText=T[lang].playAgain; document.getElementById('overlay').style.display='flex'; }
+function spawnEnemy(){ let type=Math.random(); let bossChance = plevel>=6?0.2:(plevel>=5?0.12:0.08); let e={x:Math.random()*(W-40)+20,y:-30,speed:getEnemySpeedBase()+Math.random()*0.8,hp:1,kind:'normal',shootTimer:60+Math.random()*80}; if(type>1-bossChance){ e.hp=4+plevel; e.kind='boss'; e.speed=1+plevel*0.1; } else if(type>0.6){ e.kind='fast'; e.speed+=0.8; } enemies.push(e); }
+function explode(x,y,color){ for(let i=0;i<12;i++) particles.push({x:x,y:y,vx:(Math.random()-0.5)*7,vy:(Math.random()-0.5)*7,life:20,color:color||'#FFD700',size:2+Math.random()*4}); }
+function pUpdate(){
+  if(!pPlaying||pPaused) return; frame++; if(shake>0) shake--;
+  stars.forEach(s=>{ s.y+=s.s*2; if(s.y>H) s.y=0; }); clouds.forEach(c=>{ c.y+=0.8; if(c.y>H+60){ c.y=-60; c.x=Math.random()*W; } });
+  if(frame-lastShot>10){
+    if(doubleBullets){ bullets.push({x:player.x-10,y:player.y-24}); bullets.push({x:player.x+10,y:player.y-24}); }
+    else { bullets.push({x:player.x,y:player.y-28}); }
+    lastShot=frame;
+  }
+  if(frame-lastEnemy>Math.max(28,42-plevel*2)){ spawnEnemy(); lastEnemy=frame; }
+  bullets.forEach(b=>b.y-=getBulletSpeed()); bullets=bullets.filter(b=>b.y>-10);
+  enemies.forEach(e=>{ e.y+=e.speed; e.shootTimer--; if(e.shootTimer<=0&&e.y>20&&e.y<300){ let dx=player.x-e.x,dy=player.y-e.y,d=Math.sqrt(dx*dx+dy*dy)||1; eBullets.push({x:e.x,y:e.y+18,vx:dx/d*3.0,vy:dy/d*3.0}); e.shootTimer=85+Math.random()*50; } });
+  enemies=enemies.filter(e=>e.y<H+40);
+  eBullets.forEach(b=>{ b.x+=b.vx; b.y+=b.vy; }); eBullets=eBullets.filter(b=>b.y>-10&&b.y<H+10&&b.x>-10&&b.x<W+10);
+  if(powerup){ powerup.y+=2.2; powerup.spin+=0.08; if(Math.abs(player.x-powerup.x)<34&&Math.abs(player.y-powerup.y)<34){ doubleBullets=true; powerup=null; updateBulletLabel(); explode(player.x,player.y-10,'#FFD700'); } else if(powerup.y>H+30){ powerup=null; } }
+  bullets.forEach(b=>{ enemies.forEach(e=>{ if(Math.abs(b.x-e.x)<28&&Math.abs(b.y-e.y)<28){ b.y=-100; e.hp--; if(e.hp<=0){ e.y=9999; pkills++; killsInLevel++; pscore+=e.kind==='boss'?50:10; explode(e.x,e.y,e.kind==='boss'?'#AA00FF':'#FF6B6B'); document.getElementById('pscore').innerText=pscore; let p=pkills%50; document.getElementById('pkills').innerText=p; document.getElementById('progressBar').style.width=(p/50*100)+'%'; document.getElementById('progressTxt').innerText=p+' / 50';
+  if(plevel>=2 && !powerSpawned && !doubleBullets && killsInLevel>=20){ powerSpawned=true; powerup={x:60+Math.random()*(W-120),y:-20,spin:0}; }
+  if(pkills%50===0 && !isBusy){ let next=plevel+1; pPlaying=false; showLevelPopup(next, ()=>{ plevel=next; document.getElementById('plevel').innerText=plevel; document.getElementById('progressBar').style.width='0%'; document.getElementById('progressTxt').innerText='0 / 50'; document.getElementById('pkills').innerText='0'; killsInLevel=0; doubleBullets=false; powerup=null; powerSpawned=false; bullets=[]; enemies=[]; eBullets=[]; updateBulletLabel(); pPlaying=true; }); } } } }); });
+  enemies.forEach(e=>{ if(Math.abs(player.x-e.x)<32&&Math.abs(player.y-e.y)<32){ e.y=9999; shake=12; explode(player.x,player.y,'#FF0000'); planeDie(); } });
+  eBullets.forEach(b=>{ if(Math.abs(player.x-b.x)<22&&Math.abs(player.y-b.y)<22){ b.y=9999; shake=12; explode(player.x,player.y,'#FF0000'); planeDie(); } });
+  enemies=enemies.filter(e=>e.y<900); eBullets=eBullets.filter(b=>b.y<900);
+  particles.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.life--; }); particles=particles.filter(p=>p.life>0);
+}
+function drawPlane(x,y,s,bodyColor,wingColor,flip){
+  ctx.save(); ctx.translate(x,y); if(flip) ctx.scale(1,-1); ctx.scale(s,s);
+  ctx.shadowColor=bodyColor; ctx.shadowBlur=14;
+  ctx.fillStyle='#00FFFF'; ctx.beginPath(); ctx.moveTo(0,30); ctx.lineTo(-5,18); ctx.lineTo(5,18); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle=wingColor; ctx.beginPath(); ctx.moveTo(-32,10); ctx.lineTo(-8,-2); ctx.lineTo(-8,14); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(32,10); ctx.lineTo(8,-2); ctx.lineTo(8,14); ctx.closePath(); ctx.fill();
+  let g=ctx.createLinearGradient(0,-32,0,24); g.addColorStop(0,'#FFFFFF'); g.addColorStop(0.3,bodyColor); g.addColorStop(1,'#FF8C00');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(0,-34); ctx.quadraticCurveTo(9,-10,7,8); ctx.quadraticCurveTo(6,22,0,26); ctx.quadraticCurveTo(-6,22,-7,8); ctx.quadraticCurveTo(-9,-10,0,-34); ctx.fill();
+  ctx.fillStyle='#EAF6FF'; ctx.beginPath(); ctx.ellipse(0,-15,4.5,7,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#222'; ctx.beginPath(); ctx.ellipse(0,-15,2.8,4.8,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#FFD700'; ctx.beginPath(); ctx.arc(0,2,3,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=wingColor; ctx.beginPath(); ctx.moveTo(-12,22); ctx.lineTo(-4,12); ctx.lineTo(-4,24); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(12,22); ctx.lineTo(4,12); ctx.lineTo(4,24); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawEnemy(e){ let s=e.kind==='boss'?1.45:(e.kind==='fast'?0.85:1); let body=e.kind==='boss'?'#AA00FF':(e.kind==='fast'?'#00BFFF':'#FF4444'); let wing=e.kind==='boss'?'#6A00A8':(e.kind==='fast'?'#0077CC':'#CC0000'); drawPlane(e.x,e.y,s,body,wing,true); if(e.hp>1){ ctx.fillStyle='#fff'; ctx.font='bold 13px Arial'; ctx.textAlign='center'; ctx.fillText(e.hp,e.x,e.y+42); } }
+function pDraw(){
+  ctx.save(); if(shake>0) ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+  let bg=getPlaneBg(); let grd=ctx.createLinearGradient(0,0,0,H); grd.addColorStop(0,bg.c1); grd.addColorStop(1,bg.c2); ctx.fillStyle=grd; ctx.fillRect(-10,-10,W+20,H+20);
+  ctx.fillStyle='#fff'; stars.forEach(s=>{ ctx.beginPath(); ctx.arc(s.x,s.y,s.s,0,Math.PI*2); ctx.fill(); });
+  clouds.forEach(c=>{ ctx.fillStyle='rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.ellipse(c.x,c.y,c.s,c.s*0.45,0,0,Math.PI*2); ctx.fill(); });
+  if(powerup){ ctx.save(); ctx.translate(powerup.x,powerup.y); ctx.rotate(powerup.spin); ctx.shadowColor='#FFD700'; ctx.shadowBlur=20; ctx.fillStyle='#FFD700'; ctx.beginPath(); ctx.arc(0,0,16,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='bold 20px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('\u2605',0,1); ctx.restore(); }
+  bullets.forEach(b=>{ ctx.fillStyle='#FFD700'; ctx.shadowColor='#FFD700'; ctx.shadowBlur=8; ctx.beginPath(); ctx.arc(b.x,b.y,5,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0; });
+  eBullets.forEach(b=>{ ctx.fillStyle='#FF2222'; ctx.beginPath(); ctx.arc(b.x,b.y,6,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#FFAAAA'; ctx.beginPath(); ctx.arc(b.x,b.y,2.5,0,Math.PI*2); ctx.fill(); });
+  enemies.forEach(e=>drawEnemy(e)); drawPlane(player.x,player.y,1.15,'#FFD700','#FF8C00',false);
+  particles.forEach(p=>{ ctx.fillStyle=p.color; ctx.globalAlpha=p.life/20; ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; });
+  ctx.restore();
+}
+function pLoop(){ pUpdate(); pDraw(); requestAnimationFrame(pLoop); }
+let dragging=false;
+function moveTo(e){ let rect=cv.getBoundingClientRect(); let t=e.touches?e.touches[0]:e; let x=(t.clientX-rect.left)*(W/rect.width); let y=(t.clientY-rect.top)*(H/rect.height); player.x=Math.max(20,Math.min(W-20,x)); player.y=Math.max(80,Math.min(H-20,y)); }
+cv.addEventListener('touchstart',e=>{ e.preventDefault(); dragging=true; moveTo(e); },{passive:false});
+cv.addEventListener('touchmove',e=>{ e.preventDefault(); if(dragging) moveTo(e); },{passive:false});
+cv.addEventListener('touchend',()=>dragging=false);
+cv.addEventListener('mousedown',e=>{ dragging=true; moveTo(e); });
+cv.addEventListener('mousemove',e=>{ if(dragging) moveTo(e); });
+cv.addEventListener('mouseup',()=>dragging=false);
+setLang('zh'); renderSudoku(); pLoop();
+</script>
+</body>
+</html>
